@@ -146,6 +146,7 @@ public final class ArmyManager implements Listener, CommandExecutor {
     }
 
     private void open(Player p) {
+        if (armies.containsKey(p.getUniqueId())) { p.sendMessage(Config.color("&cYou have already joined the " + armies.get(p.getUniqueId()).toUpperCase(Locale.ROOT) + " army.")); return; }
         Inventory inv = Bukkit.createInventory(null, 27, menuTitle);
         add(inv, 11, "OVERWORLD", Material.GRASS_BLOCK);
         add(inv, 13, "NETHER", Material.NETHERRACK);
@@ -171,6 +172,7 @@ public final class ArmyManager implements Listener, CommandExecutor {
             default -> null;
         };
         if (selected == null) return;
+        if (armies.containsKey(p.getUniqueId())) { p.closeInventory(); p.sendMessage(Config.color("&cYou have already selected an army.")); return; }
         UUID id = p.getUniqueId();
         armies.put(id, selected);
         pending.remove(id);

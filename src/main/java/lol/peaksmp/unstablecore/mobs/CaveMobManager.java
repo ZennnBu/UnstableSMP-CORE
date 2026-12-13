@@ -1,8 +1,39 @@
 package lol.peaksmp.unstablecore.mobs;
-import lol.peaksmp.unstablecore.util.Config;import org.bukkit.*;import org.bukkit.entity.*;import org.bukkit.event.*;import org.bukkit.event.entity.CreatureSpawnEvent;import org.bukkit.plugin.java.JavaPlugin;import java.util.*;
+
+import lol.peaksmp.unstablecore.util.Config;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Monster;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.configuration.file.YamlConfiguration;
+
 public final class CaveMobManager implements Listener {
- private final JavaPlugin plugin;private final org.bukkit.configuration.file.YamlConfiguration cfg;private final Map<String,Integer> counts=new HashMap<>();
- public CaveMobManager(JavaPlugin p){plugin=p;cfg=Config.load(p);}
- public void register(){Bukkit.getPluginManager().registerEvents(this,plugin);}
- @EventHandler public void spawn(CreatureSpawnEvent e){if(!cfg.getBoolean("cave-mobs.enabled",true)||!(e.getEntity() instanceof Monster)||e.getLocation().getBlockY()>cfg.getInt("cave-mobs.max-y",48))return;String type=e.getEntityType().name();int limit=cfg.getInt("cave-mobs.spawn-limits."+type,-1);if(limit<0)return;String key=e.getLocation().getChunk().getWorld().getName()+":"+e.getLocation().getChunk().getX()+":"+e.getLocation().getChunk().getZ()+":"+type;int count=(int)e.getLocation().getChunk().getEntities().length;if(count>=limit)e.setCancelled(true);}
+    private final JavaPlugin plugin;
+    private final YamlConfiguration cfg;
+    public CaveMobManager(JavaPlugin plugin) { this.plugin = plugin; this.cfg = Config.load(plugin); }
+    public void register() { Bukkit.getPluginManager().registerEvents(this, plugin); }
+
+    @EventHandler
+    public void onSpawn(CreatureSpawnEvent event) {
+        if (!cfg.getBoolean("cave-mobs.enabled", true)) return;
+        if (!(event.getEntity() instanceof Monster)) return;
+        var location = event.getLocation();
+        if (location.getBlockY() > cfg.getInt("cave-mobs.max-y", 48)) return;
+        if (location.getBlock().getLightFromSky() > 0) return;
+
+        String type = event.getEntityType().name();
+        int limit = cfg.getInt("cave-mobs.spawn-limits." + type, -1);
+        if (limit < 0) return;
+
+        Chunk chunk = location.getChunk();
+        int current = 0;
+        for (Entity entity : chunk.getEntities()) {
+            if (entity.getType() == event.getEntityType() && entity.isValid()) current++;
+        }
+        if (current >= limit) event.setCancelled(true);
+    }
 }
