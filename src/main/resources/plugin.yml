@@ -3,13 +3,16 @@ version: '1.0.0'
 main: lol.peaksmp.unstablecore.UnstableCore
 api-version: '26.1'
 author: Zennbu
-description: Unstable SMP-inspired survival systems for Paper 26.1+
+description: Unstable SMP survival systems for Paper 26.1+
 commands:
-  unstablecore:
+  army:
+    description: Open army selection and manage army leaders
+    usage: /army [over|nether|end leader set <player>]
+  uc:
     description: UnstableCore administration
-    aliases: [uc]
-    permission: unstablecore.admin
+    aliases: [unstablecore]
+    usage: /uc revive <player>
 permissions:
   unstablecore.admin:
-    description: Administer UnstableCore systems
+    description: Administer UnstableCore
     default: op

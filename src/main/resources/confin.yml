@@ -1,6 +1,3 @@
-# UnstableSMP-CORE configuration
-# Color codes use the legacy '&' format.
-
 death-ban:
   enabled: true
   default-duration: permanent
@@ -11,6 +8,7 @@ death-ban:
 death-sound:
   enabled: true
   radius: 250
+  # Replace this vanilla fallback only after the exact reference audio is provided.
   sound-key: "unstablesmp:death"
 
 combat-log:
@@ -21,17 +19,10 @@ combat-log:
 
 starter-kit:
   enabled: true
-  items:
-    - STONE_SWORD
-    - COOKED_BEEF:6
-    - WATER_BUCKET
-    - LEATHER_BOOTS
-    - GOLDEN_HELMET
-    - CHAINMAIL_CHESTPLATE
-    - IRON_LEGGINGS
 
 cave-mobs:
   enabled: true
+  max-y: 48
   spawn-limits:
     ZOMBIE: 20
     SKELETON: 15
@@ -43,6 +34,10 @@ cave-mobs:
 
 army:
   enabled: true
+  leader-names:
+    over: ""
+    nether: ""
+    end: ""
   tab:
     enabled: true
     header:
@@ -51,11 +46,11 @@ army:
       - "&7Welcome to Unstable SMP"
       - ""
     members:
-      overworld: "&aOVER"
+      over: "&aOVER"
       nether: "&cNETHER"
       end: "&5END"
     leaders:
-      overworld: "&a&lOver LEADER"
+      over: "&a&lOver LEADER"
       nether: "&4&lNether LEADER"
       end: "&5&lEnd LEADER"
     leaders-first: true
@@ -65,5 +60,3 @@ army:
     update-interval-ticks: 5
   gui:
     title: "&4&lARMY SELECTION"
-
-# No TAB footer is configured by design.
