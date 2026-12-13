@@ -1,24 +1,15 @@
 name: UnstableSMP-CORE
-version: 1.0.0
-main: com.zennbu.unstablecore.UnstableCore
+version: '1.0.0'
+main: lol.peaksmp.unstablecore.UnstableCore
 api-version: '26.1'
 author: Zennbu
-description: Unstable SMP-inspired hardcore systems, armies and player displays.
+description: Unstable SMP-inspired survival systems for Paper 26.1+
 commands:
-  uc:
-    description: UnstableCore administration commands
-    usage: /uc <revive|baninfo|reload>
+  unstablecore:
+    description: UnstableCore administration
+    aliases: [uc]
     permission: unstablecore.admin
-  army:
-    description: Open the army selection menu
-    usage: /army
 permissions:
   unstablecore.admin:
-    description: Manage UnstableCore
-    default: op
-  unstablecore.bypass.deathban:
-    description: Bypass death bans
-    default: op
-  unstablecore.bypass.combatlog:
-    description: Bypass combat logout punishment
+    description: Administer UnstableCore systems
     default: op
