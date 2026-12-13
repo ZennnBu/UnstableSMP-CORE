@@ -86,7 +86,7 @@ public final class ArmyManager implements Listener, CommandExecutor {
         return Config.color(cfg.getString("army.tab." + (isLeader(p) ? "leaders." : "members.") + a, ""));
     }
     public boolean hasSelected(UUID id) { return armies.containsKey(id); }
-    public void shutdown() { for (UUID id : new ArrayList<>(sessionStarted.keySet())) addSessionTime(id); saveAll(); }
+    public void shutdown() { for (UUID id : new ArrayList<>(sessionStarted.keySet())) { addSessionTime(id); data.set(id + ".playtime-ms", playedMillis.getOrDefault(id, 0L)); data.set(id + ".army", armies.get(id)); } saveAll(); }
 
     @EventHandler public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
