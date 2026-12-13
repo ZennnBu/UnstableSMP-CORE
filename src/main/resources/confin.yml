@@ -1,0 +1,75 @@
+# UnstableSMP-CORE configuration
+# Minecraft Paper 26.1+ | Java 25
+# Color codes: &
+
+death-ban:
+  enabled: true
+  default-duration: permanent
+  # Examples: 30m, 2h, 7d, permanent
+  player-durations:
+    Zennbu: 2h
+    Woops: 67h
+
+death-sound:
+  enabled: true
+  radius: 250
+  sound: entity.wither.death
+  volume: 4.0
+  pitch: 1.0
+
+starter-kit:
+  enabled: true
+  items:
+    - STONE_SWORD
+    - COOKED_BEEF:6
+    - WATER_BUCKET
+    - LEATHER_BOOTS
+    - GOLDEN_HELMET
+    - CHAINMAIL_CHESTPLATE
+    - IRON_LEGGINGS
+
+combat-log:
+  enabled: true
+  tag-seconds: 15
+  ban-duration: 2h
+  punish-on-logout: true
+
+cave-mobs:
+  enabled: true
+  max-y: 48
+  radius: 32
+  spawn-limits:
+    ZOMBIE: 20
+    SKELETON: 15
+    CREEPER: 10
+    SPIDER: 12
+    CAVE_SPIDER: 8
+    ENDERMAN: 3
+    WITCH: 4
+    DROWNED: 8
+
+army:
+  gui-title: '&8Choose your Army'
+  tab:
+    enabled: true
+    header:
+      - ''
+      - '&4&lUnstableSMP'
+      - '&7Welcome to Unstable SMP'
+      - ''
+    members:
+      overworld: '&aOVER'
+      nether: '&cNETHER'
+      end: '&5END'
+    leaders:
+      overworld: '&a&lOver LEADER'
+      nether: '&4&lNether LEADER'
+      end: '&5&lEnd LEADER'
+    leaders-first: true
+    group-by-army: true
+
+belowname:
+  enabled: true
+  format: '&c❤ {health}'
+  update-interval-ticks: 5
+  decimal-places: 0
