@@ -12,17 +12,21 @@ public final class UnstableCore extends JavaPlugin {
     private ArmyManager armyManager;
     @Override public void onEnable() {
         saveResource("confin.yml", false);
-        getConfig().options().copyDefaults(true);
         armyManager = new ArmyManager(this);
-        new DeathManager(this).register();
+        DeathManager deathManager = new DeathManager(this);
+        deathManager.register();
         new CombatManager(this).register();
         new StarterKitManager(this).register();
         new CaveMobManager(this).register();
+        armyManager.start();
         new TabManager(this, armyManager).start();
         getServer().getPluginManager().registerEvents(armyManager, this);
         if (getCommand("army") != null) getCommand("army").setExecutor(armyManager);
-        if (getCommand("uc") != null) getCommand("uc").setExecutor(new DeathManager(this));
+        if (getCommand("uc") != null) getCommand("uc").setExecutor(deathManager);
         getLogger().info("UnstableSMP-CORE enabled.");
     }
-    @Override public void onDisable() { getLogger().info("UnstableSMP-CORE disabled."); }
+    @Override public void onDisable() {
+        if (armyManager != null) armyManager.shutdown();
+        getLogger().info("UnstableSMP-CORE disabled.");
+    }
 }

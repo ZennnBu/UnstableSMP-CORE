@@ -8,7 +8,6 @@ death-ban:
 death-sound:
   enabled: true
   radius: 250
-  # Replace this vanilla fallback only after the exact reference audio is provided.
   sound-key: "unstablesmp:death"
 
 combat-log:
@@ -34,6 +33,8 @@ cave-mobs:
 
 army:
   enabled: true
+  selection-required-after-playtime-seconds: 600
+  first-join-actionbar: "&eJoin an Army using &f/army"
   leader-names:
     over: ""
     nether: ""
@@ -56,7 +57,7 @@ army:
     leaders-first: true
   belowname:
     enabled: true
-    format: "&f{health} &c❤"
+    display: "&c❤"
     update-interval-ticks: 5
   gui:
     title: "&4&lARMY SELECTION"

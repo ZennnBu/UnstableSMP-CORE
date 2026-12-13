@@ -1,11 +1,189 @@
 package lol.peaksmp.unstablecore.army;
-import lol.peaksmp.unstablecore.util.Config;import org.bukkit.*;import org.bukkit.command.*;import org.bukkit.entity.Player;import org.bukkit.event.*;import org.bukkit.event.inventory.InventoryClickEvent;import org.bukkit.inventory.*;import org.bukkit.inventory.meta.ItemMeta;import org.bukkit.plugin.java.JavaPlugin;import java.util.*;
-public final class ArmyManager implements Listener,CommandExecutor {
- private final JavaPlugin plugin;private final org.bukkit.configuration.file.YamlConfiguration cfg;private final Map<UUID,String> armies=new HashMap<>();private final Map<String,String> leaders=new HashMap<>();
- public ArmyManager(JavaPlugin p){plugin=p;cfg=Config.load(p);for(String a:List.of("over","nether","end")){String n=cfg.getString("army.leaders."+a);if(n!=null&&!n.isBlank())leaders.put(a,n);}}
- public String army(Player p){return armies.get(p.getUniqueId());}public String leaderArmy(String name){for(var e:leaders.entrySet())if(e.getValue().equalsIgnoreCase(name))return e.getKey();return null;}public String prefix(Player p){String a=army(p);if(a==null)return "";boolean lead=Objects.equals(leaders.get(a),p.getName());return Config.color(cfg.getString("army.tab."+(lead?"leaders.":"members.")+a,""));}
- @Override public boolean onCommand(CommandSender s,Command c,String l,String[] a){if(a.length==0){if(!(s instanceof Player p)){s.sendMessage("Players only.");return true;}open(p);return true;}if(a.length==4&&a[1].equalsIgnoreCase("leader")&&a[2].equalsIgnoreCase("set")){if(!s.hasPermission("unstablecore.admin")){s.sendMessage("§cNo permission.");return true;}String army=a[0].equalsIgnoreCase("over")?"over":a[0].toLowerCase();if(!List.of("over","nether","end").contains(army)){s.sendMessage("§cArmy must be over, nether or end.");return true;}leaders.put(army,a[3]);cfg.set("army.leaders."+army,a[3]);try{cfg.save(new java.io.File(plugin.getDataFolder(),"confin.yml"));}catch(Exception ex){plugin.getLogger().warning(ex.getMessage());}s.sendMessage("§a"+a[3]+" is now "+army+" leader.");return true;}s.sendMessage("§e/army | /army over|nether|end leader set <player>");return true;}
- private void open(Player p){Inventory inv=Bukkit.createInventory(null,27,Config.color(cfg.getString("army.gui.title","&4&lARMY SELECTION")));add(inv,11,"OVERWORLD",Material.GRASS_BLOCK);add(inv,13,"NETHER",Material.NETHERRACK);add(inv,15,"END",Material.END_STONE);p.openInventory(inv);}
- private void add(Inventory inv,int slot,String name,Material m){ItemStack i=new ItemStack(m);ItemMeta meta=i.getItemMeta();meta.setDisplayName(Config.color("&e&l"+name));i.setItemMeta(meta);inv.setItem(slot,i);}
- @EventHandler public void click(InventoryClickEvent e){if(!(e.getWhoClicked() instanceof Player p)||e.getView().getTitle().equals(Config.color(cfg.getString("army.gui.title","&4&lARMY SELECTION")))==false)return;e.setCancelled(true);ItemStack i=e.getCurrentItem();if(i==null)return;String a=switch(i.getType()){case GRASS_BLOCK->"over";case NETHERRACK->"nether";case END_STONE->"end";default->null;};if(a!=null){armies.put(p.getUniqueId(),a);p.closeInventory();p.sendMessage("§aYou joined "+a+" army.");}}
+
+import lol.peaksmp.unstablecore.util.Config;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.command.*;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.*;
+import org.bukkit.event.inventory.*;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.*;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.java.JavaPlugin;
+import java.io.File;
+import java.io.IOException;
+import java.util.*;
+
+public final class ArmyManager implements Listener, CommandExecutor {
+    private static final List<String> ARMIES = List.of("over", "nether", "end");
+    private final JavaPlugin plugin;
+    private final YamlConfiguration cfg;
+    private final File dataFile;
+    private final YamlConfiguration data;
+    private final Map<UUID,String> armies = new HashMap<>();
+    private final Map<String,String> leaders = new HashMap<>();
+    private final Map<UUID,Long> playedMillis = new HashMap<>();
+    private final Map<UUID,Long> sessionStarted = new HashMap<>();
+    private final Set<UUID> pending = new HashSet<>();
+    private final String menuTitle;
+    private final long requiredMillis;
+
+    public ArmyManager(JavaPlugin plugin) {
+        this.plugin = plugin;
+        this.cfg = Config.load(plugin);
+        this.dataFile = new File(plugin.getDataFolder(), "army-data.yml");
+        this.data = YamlConfiguration.loadConfiguration(dataFile);
+        this.menuTitle = Config.color(cfg.getString("army.gui.title", "&4&lARMY SELECTION"));
+        this.requiredMillis = Math.max(0, cfg.getLong("army.selection-required-after-playtime-seconds", 600)) * 1000L;
+        for (String key : data.getKeys(false)) {
+            try {
+                UUID id = UUID.fromString(key);
+                String selected = data.getString(key + ".army");
+                if (selected != null && ARMIES.contains(selected)) armies.put(id, selected);
+                playedMillis.put(id, Math.max(0, data.getLong(key + ".playtime-ms", 0)));
+            } catch (IllegalArgumentException ignored) {}
+        }
+        for (String a : ARMIES) {
+            String name = cfg.getString("army.leader-names." + a, "");
+            if (name != null && !name.isBlank()) leaders.put(a, name);
+        }
+    }
+
+    public void start() {
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            long now = System.currentTimeMillis();
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                UUID id = p.getUniqueId();
+                if (sessionStarted.containsKey(id)) {
+                    long total = playedMillis.getOrDefault(id, 0L) + Math.max(0, now - sessionStarted.get(id));
+                    if (!armies.containsKey(id)) {
+                        p.sendActionBar(Config.color(cfg.getString("army.first-join-actionbar",
+                                "&eJoin an Army using &f/army")));
+                        if (total >= requiredMillis && pending.add(id)) open(p);
+                        else if (total >= requiredMillis && pending.contains(id) &&
+                                !p.getOpenInventory().getTitle().equals(menuTitle)) open(p);
+                    }
+                }
+            }
+        }, 20L, 20L);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::saveAll, 600L, 600L);
+    }
+
+    public String army(Player p) { return armies.get(p.getUniqueId()); }
+    public String leaderArmy(String name) {
+        for (var e : leaders.entrySet()) if (e.getValue().equalsIgnoreCase(name)) return e.getKey();
+        return null;
+    }
+    public boolean isLeader(Player p) {
+        String a = army(p);
+        return a != null && p.getName().equalsIgnoreCase(leaders.getOrDefault(a, ""));
+    }
+    public String prefix(Player p) {
+        String a = army(p);
+        if (a == null) return "";
+        return Config.color(cfg.getString("army.tab." + (isLeader(p) ? "leaders." : "members.") + a, ""));
+    }
+    public boolean hasSelected(UUID id) { return armies.containsKey(id); }
+    public void shutdown() { for (UUID id : new ArrayList<>(sessionStarted.keySet())) addSessionTime(id); saveAll(); }
+
+    @EventHandler public void onJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        UUID id = p.getUniqueId();
+        sessionStarted.put(id, System.currentTimeMillis());
+        if (!armies.containsKey(id)) {
+            pending.add(id);
+            p.sendActionBar(Config.color(cfg.getString("army.first-join-actionbar", "&eJoin an Army using &f/army")));
+            if (playedMillis.getOrDefault(id, 0L) >= requiredMillis) Bukkit.getScheduler().runTask(plugin, () -> open(p));
+        }
+    }
+    @EventHandler public void onQuit(PlayerQuitEvent e) {
+        UUID id = e.getPlayer().getUniqueId();
+        addSessionTime(id);
+        pending.remove(id);
+        savePlayer(id);
+    }
+    private void addSessionTime(UUID id) {
+        Long start = sessionStarted.remove(id);
+        if (start != null) playedMillis.merge(id, Math.max(0, System.currentTimeMillis() - start), Long::sum);
+    }
+    private void savePlayer(UUID id) {
+        data.set(id + ".playtime-ms", playedMillis.getOrDefault(id, 0L));
+        data.set(id + ".army", armies.get(id));
+        saveAll();
+    }
+    private void saveAll() {
+        for (UUID id : sessionStarted.keySet()) {
+            long start = sessionStarted.get(id);
+            data.set(id + ".playtime-ms", playedMillis.getOrDefault(id, 0L) +
+                    Math.max(0, System.currentTimeMillis() - start));
+            data.set(id + ".army", armies.get(id));
+        }
+        try { data.save(dataFile); } catch (IOException ex) {
+            plugin.getLogger().warning("Could not save army-data.yml: " + ex.getMessage());
+        }
+    }
+
+    @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 0) {
+            if (!(sender instanceof Player p)) { sender.sendMessage("Players only."); return true; }
+            open(p); return true;
+        }
+        if (args.length == 4 && args[1].equalsIgnoreCase("leader") && args[2].equalsIgnoreCase("set")) {
+            if (!sender.hasPermission("unstablecore.admin")) { sender.sendMessage("§cNo permission."); return true; }
+            String a = args[0].equalsIgnoreCase("overworld") ? "over" : args[0].toLowerCase();
+            if (!ARMIES.contains(a)) { sender.sendMessage("§cArmy must be over, nether or end."); return true; }
+            leaders.put(a, args[3]);
+            cfg.set("army.leader-names." + a, args[3]);
+            try { cfg.save(new File(plugin.getDataFolder(), "confin.yml")); }
+            catch (IOException ex) { sender.sendMessage("§cCould not save leader."); return true; }
+            sender.sendMessage("§a" + args[3] + " is now " + a + " leader.");
+            return true;
+        }
+        sender.sendMessage("§e/army | /army over|nether|end leader set <player>");
+        return true;
+    }
+
+    private void open(Player p) {
+        Inventory inv = Bukkit.createInventory(null, 27, menuTitle);
+        add(inv, 11, "OVERWORLD", Material.GRASS_BLOCK);
+        add(inv, 13, "NETHER", Material.NETHERRACK);
+        add(inv, 15, "END", Material.END_STONE);
+        p.openInventory(inv);
+    }
+    private void add(Inventory inv, int slot, String name, Material material) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(Config.color("&e&l" + name));
+        item.setItemMeta(meta);
+        inv.setItem(slot, item);
+    }
+    @EventHandler public void click(InventoryClickEvent e) {
+        if (!(e.getWhoClicked() instanceof Player p) || !e.getView().getTitle().equals(menuTitle)) return;
+        e.setCancelled(true);
+        ItemStack item = e.getCurrentItem();
+        if (item == null) return;
+        String selected = switch (item.getType()) {
+            case GRASS_BLOCK -> "over";
+            case NETHERRACK -> "nether";
+            case END_STONE -> "end";
+            default -> null;
+        };
+        if (selected == null) return;
+        UUID id = p.getUniqueId();
+        armies.put(id, selected);
+        pending.remove(id);
+        savePlayer(id);
+        p.closeInventory();
+        p.sendMessage(Config.color("&aYou joined the " + selected.toUpperCase(Locale.ROOT) + " army!"));
+    }
+    @EventHandler public void close(InventoryCloseEvent e) {
+        if (!(e.getPlayer() instanceof Player p) || !e.getView().getTitle().equals(menuTitle)) return;
+        UUID id = p.getUniqueId();
+        if (!armies.containsKey(id) && playedMillis.getOrDefault(id, 0L) +
+                (sessionStarted.containsKey(id) ? System.currentTimeMillis() - sessionStarted.get(id) : 0L) >= requiredMillis) {
+            Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline() && !armies.containsKey(id)) open(p); });
+        }
+    }
 }
