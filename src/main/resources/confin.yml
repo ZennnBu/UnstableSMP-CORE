@@ -10,6 +10,9 @@ death-sound:
   radius: 250
   sound-key: "unstablesmp:death"
 
+resource-pack:
+  url: "" # Direct URL to UnstableSMP-ResourcePack.zip
+
 combat-log:
   enabled: true
   ban-duration: 2h
