@@ -12,6 +12,9 @@ import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
+import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
@@ -145,12 +148,39 @@ public final class ArmyManager implements Listener, CommandExecutor {
         return true;
     }
 
+    private List<String> allowedArmies(Player p) {
+        String world = p.getWorld().getName();
+        List<String> configured = cfg.getStringList("army.worlds." + world + ".allowed-armies");
+        if (configured.isEmpty()) return ARMIES;
+        return configured.stream().map(s -> s.toLowerCase(Locale.ROOT))
+                .filter(ARMIES::contains).toList();
+    }
+
+    @EventHandler
+    public void onChat(AsyncChatEvent event) {
+        Player player = event.getPlayer();
+        String selected = army(player);
+        if (selected == null) return;
+        boolean leader = isLeader(player);
+        String path = "army.chat." + (leader ? "leaders." : "members.") + selected;
+        String raw = cfg.getString(path, leader
+                ? cfg.getString("army.chat.leaders." + selected, "")
+                : cfg.getString("army.chat.members." + selected, ""));
+        if (raw == null || raw.isBlank()) return;
+        Component prefix = LegacyComponentSerializer.legacyAmpersand().deserialize(raw);
+        Component name = Component.text(player.getName());
+        event.renderer((source, sourceDisplayName, message, viewer) ->
+                prefix.append(Component.space()).append(name)
+                        .append(Component.text(": ")).append(message));
+    }
+
     private void open(Player p) {
         if (armies.containsKey(p.getUniqueId())) { p.sendMessage(Config.color("&cYou have already joined the " + armies.get(p.getUniqueId()).toUpperCase(Locale.ROOT) + " army.")); return; }
         Inventory inv = Bukkit.createInventory(null, 27, menuTitle);
-        add(inv, 11, "OVERWORLD", Material.GRASS_BLOCK);
-        add(inv, 13, "NETHER", Material.NETHERRACK);
-        add(inv, 15, "END", Material.END_STONE);
+        List<String> allowed = allowedArmies(p);
+        if (allowed.contains("over")) add(inv, 11, "OVERWORLD", Material.GRASS_BLOCK);
+        if (allowed.contains("nether")) add(inv, 13, "NETHER", Material.NETHERRACK);
+        if (allowed.contains("end")) add(inv, 15, "END", Material.END_STONE);
         p.openInventory(inv);
     }
     private void add(Inventory inv, int slot, String name, Material material) {
@@ -161,7 +191,8 @@ public final class ArmyManager implements Listener, CommandExecutor {
         inv.setItem(slot, item);
     }
     @EventHandler public void click(InventoryClickEvent e) {
-        if (!(e.getWhoClicked() instanceof Player p) || !e.getView().getTitle().equals(menuTitle)) return;\n        if (Config.isDisabledWorld(cfg, p.getWorld())) { e.setCancelled(true); return; }
+        if (!(e.getWhoClicked() instanceof Player p) || !e.getView().getTitle().equals(menuTitle)) return;
+        if (Config.isDisabledWorld(cfg, p.getWorld())) { e.setCancelled(true); return; }
         e.setCancelled(true);
         ItemStack item = e.getCurrentItem();
         if (item == null) return;
@@ -172,6 +203,10 @@ public final class ArmyManager implements Listener, CommandExecutor {
             default -> null;
         };
         if (selected == null) return;
+        if (!allowedArmies(p).contains(selected)) {
+            p.sendMessage(Config.color("&cThis army is not available in this world."));
+            return;
+        }
         if (armies.containsKey(p.getUniqueId())) { p.closeInventory(); p.sendMessage(Config.color("&cYou have already selected an army.")); return; }
         UUID id = p.getUniqueId();
         armies.put(id, selected);
