@@ -83,3 +83,7 @@ army:
       over: "&a&l[OVERWORLD LEADER]"
       nether: "&c&l[NETHER LEADER]"
       end: "&d&l[END LEADER]"
+    message-colors:
+      over: "&a"
+      nether: "&c"
+      end: "&d"
