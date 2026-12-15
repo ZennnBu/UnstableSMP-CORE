@@ -56,7 +56,7 @@ public final class ArmyManager implements Listener, CommandExecutor {
             long now = System.currentTimeMillis();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 UUID id = p.getUniqueId();
-                if (sessionStarted.containsKey(id)) {
+                if (sessionStarted.containsKey(id) && !Config.isDisabledWorld(cfg, p.getWorld())) {
                     long total = playedMillis.getOrDefault(id, 0L) + Math.max(0, now - sessionStarted.get(id));
                     if (!armies.containsKey(id)) {
                         p.sendActionBar(Config.color(cfg.getString("army.first-join-actionbar",
@@ -91,7 +91,7 @@ public final class ArmyManager implements Listener, CommandExecutor {
     @EventHandler public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         UUID id = p.getUniqueId();
-        sessionStarted.put(id, System.currentTimeMillis());
+        if (!Config.isDisabledWorld(cfg, p.getWorld())) sessionStarted.put(id, System.currentTimeMillis());
         if (!armies.containsKey(id)) {
             pending.add(id);
             p.sendActionBar(Config.color(cfg.getString("army.first-join-actionbar", "&eJoin an Army using &f/army")));
@@ -161,7 +161,7 @@ public final class ArmyManager implements Listener, CommandExecutor {
         inv.setItem(slot, item);
     }
     @EventHandler public void click(InventoryClickEvent e) {
-        if (!(e.getWhoClicked() instanceof Player p) || !e.getView().getTitle().equals(menuTitle)) return;
+        if (!(e.getWhoClicked() instanceof Player p) || !e.getView().getTitle().equals(menuTitle)) return;\n        if (Config.isDisabledWorld(cfg, p.getWorld())) { e.setCancelled(true); return; }
         e.setCancelled(true);
         ItemStack item = e.getCurrentItem();
         if (item == null) return;
@@ -181,7 +181,7 @@ public final class ArmyManager implements Listener, CommandExecutor {
         p.sendMessage(Config.color("&aYou joined the " + selected.toUpperCase(Locale.ROOT) + " army!"));
     }
     @EventHandler public void close(InventoryCloseEvent e) {
-        if (!(e.getPlayer() instanceof Player p) || !e.getView().getTitle().equals(menuTitle)) return;
+        if (!(e.getPlayer() instanceof Player p) || !e.getView().getTitle().equals(menuTitle)) return;\n        if (Config.isDisabledWorld(cfg, p.getWorld())) return;
         UUID id = p.getUniqueId();
         if (!armies.containsKey(id) && playedMillis.getOrDefault(id, 0L) +
                 (sessionStarted.containsKey(id) ? System.currentTimeMillis() - sessionStarted.get(id) : 0L) >= requiredMillis) {
