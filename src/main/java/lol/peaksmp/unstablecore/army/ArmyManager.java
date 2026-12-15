@@ -216,7 +216,8 @@ public final class ArmyManager implements Listener, CommandExecutor {
         p.sendMessage(Config.color("&aYou joined the " + selected.toUpperCase(Locale.ROOT) + " army!"));
     }
     @EventHandler public void close(InventoryCloseEvent e) {
-        if (!(e.getPlayer() instanceof Player p) || !e.getView().getTitle().equals(menuTitle)) return;\n        if (Config.isDisabledWorld(cfg, p.getWorld())) return;
+        if (!(e.getPlayer() instanceof Player p) || !e.getView().getTitle().equals(menuTitle)) return;
+        if (Config.isDisabledWorld(cfg, p.getWorld())) return;
         UUID id = p.getUniqueId();
         if (!armies.containsKey(id) && playedMillis.getOrDefault(id, 0L) +
                 (sessionStarted.containsKey(id) ? System.currentTimeMillis() - sessionStarted.get(id) : 0L) >= requiredMillis) {
