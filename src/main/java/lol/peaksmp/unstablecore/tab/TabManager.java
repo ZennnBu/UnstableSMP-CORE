@@ -23,7 +23,7 @@ public final class TabManager {
                         if (al != bl) return al ? -1 : 1;
                         return a.getName().compareToIgnoreCase(b.getName());
                     }).toList()) {
-                p.setPlayerListHeader(String.join("\n", cfg.getStringList("army.tab.header").stream().map(Config::color).toList()));
+                if (Config.isDisabledWorld(cfg, p.getWorld())) { p.setPlayerListName(p.getName()); continue; }\n                p.setPlayerListHeader(String.join("\n", cfg.getStringList("army.tab.header").stream().map(Config::color).toList()));
                 p.setPlayerListFooter("");
                 String prefix = army.prefix(p);
                 p.setPlayerListName((prefix.isBlank() ? "" : prefix + " ") + p.getName());
@@ -38,7 +38,7 @@ public final class TabManager {
                         Config.color(cfg.getString("army.belowname.display", "&c❤")));
                 objective.setDisplayName(Config.color(cfg.getString("army.belowname.display", "&c❤")));
                 objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
-                for (Player p : Bukkit.getOnlinePlayers()) objective.getScore(p.getName()).setScore((int)Math.ceil(p.getHealth()));
+                for (Player p : Bukkit.getOnlinePlayers()) { if (!Config.isDisabledWorld(cfg, p.getWorld())) objective.getScore(p.getName()).setScore((int)Math.ceil(p.getHealth())); else objective.getScore(p.getName()).setScore(0); }
             }, 1L, Math.max(1L, cfg.getLong("army.belowname.update-interval-ticks", 5L)));
         }
     }
