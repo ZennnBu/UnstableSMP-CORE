@@ -20,7 +20,7 @@ public final class DeathManager implements Listener, CommandExecutor {
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
-        if (!cfg.getBoolean("death-ban.enabled", true)) return;
+        if (Config.isDisabledWorld(cfg, event.getEntity().getWorld()) || !cfg.getBoolean("death-ban.enabled", true)) return;
         Player dead = event.getEntity();
         String name = dead.getName();
         String raw = cfg.getString("death-ban.player-durations." + name,
