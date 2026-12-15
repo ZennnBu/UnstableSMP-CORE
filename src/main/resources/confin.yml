@@ -64,3 +64,22 @@ army:
     update-interval-ticks: 5
   gui:
     title: "&4&lARMY SELECTION"
+
+  # Per-world army choices. If a world's allowed-armies list is empty or absent,
+  # all three armies are available there.
+  worlds:
+    world:
+      allowed-armies: [over, nether, end]
+    world_nether:
+      allowed-armies: [nether]
+    world_the_end:
+      allowed-armies: [end]
+  chat:
+    members:
+      over: "&a[OVERWORLD]"
+      nether: "&c[NETHER]"
+      end: "&d[END]"
+    leaders:
+      over: "&a&l[OVERWORLD LEADER]"
+      nether: "&c&l[NETHER LEADER]"
+      end: "&d&l[END LEADER]"
