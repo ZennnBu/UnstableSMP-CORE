@@ -19,7 +19,7 @@ public final class CaveMobManager implements Listener {
 
     @EventHandler
     public void onSpawn(CreatureSpawnEvent event) {
-        if (!cfg.getBoolean("cave-mobs.enabled", true)) return;
+        if (Config.isDisabledWorld(cfg, event.getLocation().getWorld()) || !cfg.getBoolean("cave-mobs.enabled", true)) return;
         if (!(event.getEntity() instanceof Monster)) return;
         var location = event.getLocation();
         if (location.getBlockY() > cfg.getInt("cave-mobs.max-y", 48)) return;
