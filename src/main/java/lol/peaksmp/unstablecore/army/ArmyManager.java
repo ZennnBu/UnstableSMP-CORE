@@ -15,6 +15,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.format.TextColor;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
@@ -168,10 +169,14 @@ public final class ArmyManager implements Listener, CommandExecutor {
                 : cfg.getString("army.chat.members." + selected, ""));
         if (raw == null || raw.isBlank()) return;
         Component prefix = LegacyComponentSerializer.legacyAmpersand().deserialize(raw);
-        Component name = Component.text(player.getName());
+        String colorCode = cfg.getString("army.chat.message-colors." + selected, "&f");
+        TextColor textColor = LegacyComponentSerializer.legacyAmpersand()
+                .deserialize(colorCode).style().color();
+        Component name = Component.text(player.getName()).color(textColor);
         event.renderer((source, sourceDisplayName, message, viewer) ->
                 prefix.append(Component.space()).append(name)
-                        .append(Component.text(": ")).append(message));
+                        .append(Component.text(": ").color(textColor))
+                        .append(message.color(textColor)));
     }
 
     private void open(Player p) {
