@@ -36,7 +36,7 @@ cave-mobs:
 
 army:
   enabled: true
-  selection-required-after-playtime-seconds: 600
+  selection-delay-after-join-seconds: 120
   first-join-actionbar: "&eJoin an Army using &f/army"
   leader-names:
     over: ""
