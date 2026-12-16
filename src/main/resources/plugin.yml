@@ -1,9 +1,9 @@
 name: UnstableSMP-CORE
 version: '1.0.0'
 main: lol.peaksmp.unstablecore.UnstableCore
-api-version: '26.1'
+api-version: '1.21.11'
 author: Zennbu
-description: Unstable SMP survival systems for Paper 26.1+
+description: Unstable SMP survival systems for Paper 1.21.11
 commands:
   army:
     description: Open army selection and manage army leaders
