@@ -183,7 +183,82 @@ public final class ArmyManager implements Listener, CommandExecutor {
                 (float) cfg.getDouble(path + "pitch"));
     }
 
+
+    private Location armyWarp(String army) {
+        String path = "army.warps." + army + ".";
+        String worldName = cfg.getString(path + "world");
+        if (worldName == null || worldName.isBlank()) return null;
+        World world = Bukkit.getWorld(worldName);
+        if (world == null) return null;
+        return new Location(world, cfg.getDouble(path + "x"), cfg.getDouble(path + "y"),
+                cfg.getDouble(path + "z"), (float) cfg.getDouble(path + "yaw"),
+                (float) cfg.getDouble(path + "pitch"));
+    }
+
+    private String normalizeArmy(String value) {
+        String a = value.toLowerCase(Locale.ROOT);
+        if (a.equals("overworld")) a = "over";
+        return ARMIES.contains(a) ? a : null;
+    }
+
+    private boolean handleWarpCommand(CommandSender sender, String[] args) {
+        if (args.length < 2 || !args[0].equalsIgnoreCase("warp")) return false;
+        if (!(sender instanceof Player p)) {
+            sender.sendMessage("§cThis command can only be used in-game.");
+            return true;
+        }
+        if (args[1].equalsIgnoreCase("set")) {
+            String ownArmy = army(p);
+            boolean admin = p.hasPermission("unstablecore.admin");
+            String targetArmy = args.length >= 3 ? normalizeArmy(args[2]) : ownArmy;
+            if (targetArmy == null || args.length > 3) {
+                p.sendMessage("§cUsage: /army warp set [over|nether|end]");
+                return true;
+            }
+            if (!admin && (ownArmy == null || !ownArmy.equals(targetArmy) || !isLeader(p))) {
+                p.sendMessage("§cOnly your army leader or an admin can set this army warp.");
+                return true;
+            }
+            Location loc = p.getLocation();
+            String path = "army.warps." + targetArmy + ".";
+            cfg.set(path + "world", p.getWorld().getName());
+            cfg.set(path + "x", loc.getX());
+            cfg.set(path + "y", loc.getY());
+            cfg.set(path + "z", loc.getZ());
+            cfg.set(path + "yaw", loc.getYaw());
+            cfg.set(path + "pitch", loc.getPitch());
+            try {
+                cfg.save(new File(plugin.getDataFolder(), "confin.yml"));
+                p.sendMessage(Config.color("&a" + targetArmy.toUpperCase(Locale.ROOT) + " army warp saved."));
+            } catch (IOException ex) {
+                p.sendMessage(Config.color("&cCould not save army warp: " + ex.getMessage()));
+            }
+            return true;
+        }
+        String targetArmy = normalizeArmy(args[1]);
+        if (targetArmy == null || args.length != 2) {
+            p.sendMessage("§cUsage: /army warp <over|nether|end>");
+            return true;
+        }
+        String ownArmy = army(p);
+        if (ownArmy == null || !ownArmy.equals(targetArmy)) {
+            p.sendMessage("§cYou can only use your own army's warp.");
+            return true;
+        }
+        Location destination = armyWarp(targetArmy);
+        if (destination == null) {
+            p.sendMessage("§cYour army warp has not been set yet.");
+            return true;
+        }
+        p.teleportAsync(destination).thenAccept(success -> {
+            if (success) p.sendMessage("§aTeleported to your army warp.");
+            else p.sendMessage("§cTeleport failed.");
+        });
+        return true;
+    }
+
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (handleWarpCommand(sender, args)) return true;
         if (args.length == 0) {
             if (!(sender instanceof Player p)) { sender.sendMessage("Players only."); return true; }
             open(p); return true;
@@ -199,7 +274,7 @@ public final class ArmyManager implements Listener, CommandExecutor {
             sender.sendMessage("§a" + args[3] + " is now " + a + " leader.");
             return true;
         }
-        sender.sendMessage("§e/army | /army over|nether|end leader set <player>");
+        sender.sendMessage("§e/army | /army warp <over|nether|end> | /army warp set [over|nether|end] | /army over|nether|end leader set <player>");
         return true;
     }
 
