@@ -23,7 +23,8 @@ public final class TabManager {
                         if (al != bl) return al ? -1 : 1;
                         return a.getName().compareToIgnoreCase(b.getName());
                     }).toList()) {
-                if (Config.isDisabledWorld(cfg, p.getWorld())) { p.setPlayerListName(p.getName()); continue; }\n                p.setPlayerListHeader(String.join("\n", cfg.getStringList("army.tab.header").stream().map(Config::color).toList()));
+                if (Config.isDisabledWorld(cfg, p.getWorld())) { p.setPlayerListName(p.getName()); continue; }
+                p.setPlayerListHeader(String.join("\n", cfg.getStringList("army.tab.header").stream().map(Config::color).toList()));
                 p.setPlayerListFooter("");
                 String prefix = army.prefix(p);
                 p.setPlayerListName((prefix.isBlank() ? "" : prefix + " ") + p.getName());
