@@ -42,7 +42,7 @@ public final class ArmyManager implements Listener, CommandExecutor {
         this.dataFile = new File(plugin.getDataFolder(), "army-data.yml");
         this.data = YamlConfiguration.loadConfiguration(dataFile);
         this.menuTitle = Config.color(cfg.getString("army.gui.title", "&4&lARMY SELECTION"));
-        this.requiredMillis = Math.max(0, cfg.getLong("army.selection-required-after-playtime-seconds", 600)) * 1000L;
+        this.requiredMillis = Math.max(0, cfg.getLong("army.selection-delay-after-join-seconds", 120)) * 1000L;
         for (String key : data.getKeys(false)) {
             try {
                 UUID id = UUID.fromString(key);
@@ -63,7 +63,7 @@ public final class ArmyManager implements Listener, CommandExecutor {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 UUID id = p.getUniqueId();
                 if (sessionStarted.containsKey(id) && !Config.isDisabledWorld(cfg, p.getWorld())) {
-                    long total = playedMillis.getOrDefault(id, 0L) + Math.max(0, now - sessionStarted.get(id));
+                    long total = Math.max(0, now - sessionStarted.get(id));
                     if (!armies.containsKey(id)) {
                         p.sendActionBar(Config.color(cfg.getString("army.first-join-actionbar",
                                 "&eJoin an Army using &f/army")));
@@ -101,7 +101,7 @@ public final class ArmyManager implements Listener, CommandExecutor {
         if (!armies.containsKey(id)) {
             pending.add(id);
             p.sendActionBar(Config.color(cfg.getString("army.first-join-actionbar", "&eJoin an Army using &f/army")));
-            if (playedMillis.getOrDefault(id, 0L) >= requiredMillis) Bukkit.getScheduler().runTask(plugin, () -> open(p));
+            // Army selection opens automatically after the configured online join delay.
         }
     }
     @EventHandler public void onQuit(PlayerQuitEvent e) {
@@ -284,8 +284,7 @@ public final class ArmyManager implements Listener, CommandExecutor {
         if (!(e.getPlayer() instanceof Player p) || !e.getView().getTitle().equals(menuTitle)) return;
         if (Config.isDisabledWorld(cfg, p.getWorld())) return;
         UUID id = p.getUniqueId();
-        if (!armies.containsKey(id) && playedMillis.getOrDefault(id, 0L) +
-                (sessionStarted.containsKey(id) ? System.currentTimeMillis() - sessionStarted.get(id) : 0L) >= requiredMillis) {
+        if (!armies.containsKey(id) && (sessionStarted.containsKey(id) ? System.currentTimeMillis() - sessionStarted.get(id) : 0L) >= requiredMillis) {
             Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline() && !armies.containsKey(id)) open(p); });
         }
     }
