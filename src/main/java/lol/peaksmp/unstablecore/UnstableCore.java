@@ -24,7 +24,10 @@ public final class UnstableCore extends JavaPlugin {
         new TabManager(this, armyManager).start();
         getServer().getPluginManager().registerEvents(armyManager, this);
         if (getCommand("army") != null) getCommand("army").setExecutor(armyManager);
-        if (getCommand("uc") != null) getCommand("uc").setExecutor(deathManager);
+        if (getCommand("uc") != null) getCommand("uc").setExecutor((sender, command, label, args) -> {
+            if (armyManager.handleAdminCommand(sender, args)) return true;
+            return deathManager.onCommand(sender, command, label, args);
+        });
         getLogger().info("UnstableSMP-CORE enabled.");
     }
     @Override public void onDisable() {
