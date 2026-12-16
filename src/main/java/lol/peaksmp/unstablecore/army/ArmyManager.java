@@ -3,6 +3,8 @@ package lol.peaksmp.unstablecore.army;
 import lol.peaksmp.unstablecore.util.Config;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.command.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -129,6 +131,58 @@ public final class ArmyManager implements Listener, CommandExecutor {
         }
     }
 
+    public boolean handleAdminCommand(CommandSender sender, String[] args) {
+        if (args.length == 2 && ARMIES.contains(args[0].toLowerCase(Locale.ROOT))
+                && args[1].equalsIgnoreCase("set")) {
+            if (!(sender instanceof Player p)) {
+                sender.sendMessage("§cThis command can only be used in-game.");
+                return true;
+            }
+            if (!p.hasPermission("unstablecore.admin")) {
+                p.sendMessage("§cNo permission.");
+                return true;
+            }
+            String army = args[0].toLowerCase(Locale.ROOT);
+            World.Environment expected = switch (army) {
+                case "over" -> World.Environment.NORMAL;
+                case "nether" -> World.Environment.NETHER;
+                case "end" -> World.Environment.THE_END;
+                default -> null;
+            };
+            if (p.getWorld().getEnvironment() != expected) {
+                p.sendMessage(Config.color("&cStand in the " + army.toUpperCase(Locale.ROOT) + " dimension to set its army spawn."));
+                return true;
+            }
+            Location loc = p.getLocation();
+            String path = "army.teleport." + army + ".";
+            cfg.set(path + "world", p.getWorld().getName());
+            cfg.set(path + "x", loc.getX());
+            cfg.set(path + "y", loc.getY());
+            cfg.set(path + "z", loc.getZ());
+            cfg.set(path + "yaw", loc.getYaw());
+            cfg.set(path + "pitch", loc.getPitch());
+            try {
+                cfg.save(new File(plugin.getDataFolder(), "confin.yml"));
+                p.sendMessage(Config.color("&a" + army.toUpperCase(Locale.ROOT) + " army spawn saved at your current location."));
+            } catch (IOException ex) {
+                p.sendMessage(Config.color("&cCould not save army spawn: " + ex.getMessage()));
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private Location armySpawn(String army) {
+        String path = "army.teleport." + army + ".";
+        String worldName = cfg.getString(path + "world");
+        if (worldName == null || worldName.isBlank()) return null;
+        World world = Bukkit.getWorld(worldName);
+        if (world == null) return null;
+        return new Location(world, cfg.getDouble(path + "x"), cfg.getDouble(path + "y"),
+                cfg.getDouble(path + "z"), (float) cfg.getDouble(path + "yaw"),
+                (float) cfg.getDouble(path + "pitch"));
+    }
+
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
             if (!(sender instanceof Player p)) { sender.sendMessage("Players only."); return true; }
@@ -213,12 +267,18 @@ public final class ArmyManager implements Listener, CommandExecutor {
             return;
         }
         if (armies.containsKey(p.getUniqueId())) { p.closeInventory(); p.sendMessage(Config.color("&cYou have already selected an army.")); return; }
+        Location destination = armySpawn(selected);
+        if (destination == null) {
+            p.sendMessage(Config.color("&cThe " + selected.toUpperCase(Locale.ROOT) + " army spawn has not been set by an admin yet."));
+            return;
+        }
         UUID id = p.getUniqueId();
         armies.put(id, selected);
         pending.remove(id);
         savePlayer(id);
         p.closeInventory();
         p.sendMessage(Config.color("&aYou joined the " + selected.toUpperCase(Locale.ROOT) + " army!"));
+        p.teleportAsync(destination);
     }
     @EventHandler public void close(InventoryCloseEvent e) {
         if (!(e.getPlayer() instanceof Player p) || !e.getView().getTitle().equals(menuTitle)) return;
